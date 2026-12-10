@@ -1,10 +1,7 @@
 # Evaluating ArduPilot's Security and Stability Through Fuzzing
 
 Authors: Rahul Adhini Satheesh Babu, Ryan Hoo, Gabriel Sherman
-
-## Viewing the Website
-- Local: Unzip this folder and open `index.html` in any web browser.
-- GitHub Pages: `https://USERNAME.github.io/REPOSITORY/` (replace after enabling Pages)
+GitHub Pages: `https://USERNAME.github.io/REPOSITORY/](https://cluix1.github.io/ardupilot-fuzzing-site/` 
 
 ## Supporting Materials
 - Code & Harnesses: https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment
