@@ -2,7 +2,7 @@
 
 Authors: Rahul Adhini Satheesh Babu, Ryan Hoo, Gabriel Sherman
 
-GitHub Pages: `https://USERNAME.github.io/REPOSITORY/](https://cluix1.github.io/ardupilot-fuzzing-site/` 
+GitHub Pages: `https://cluix1.github.io/ardupilot-fuzzing-site/` 
 
 ## Supporting Materials
 - Code & Harnesses: https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment
