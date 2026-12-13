@@ -10,4 +10,4 @@ Authors: Rahul Adhini Satheesh Babu, Ryan Hoo, Gabriel Sherman
 ## Supporting Materials
 - Code & Harnesses: https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment
 - This site repository includes the web page, five takeoff recordings, and the final report PDF.
-- Note on large files: Multi-hour AFL++ corpora and raw logs are not bundled in this archive due to size; all summary results and findings are in `index.html` and the presentation slides PDF.
+- The Canvas submission includes the full fuzzing findings (`apfuzz_results.zip`), the final report PDF, and the presentation slides.
