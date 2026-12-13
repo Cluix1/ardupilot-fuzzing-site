@@ -78,13 +78,14 @@ body {
 }
 
 .paper-header {
-  text-align: center;
+  text-align: left;
   margin-bottom: 2rem;
 }
 
 .paper-header h1 {
-  font-size: 1.95rem;
-  line-height: 1.25;
+  font-size: clamp(2rem, 4vw, 3.15rem);
+  line-height: 1.1;
+  text-wrap: balance;
   font-weight: 700;
   margin: 0 0 0.75rem;
 }
@@ -135,7 +136,7 @@ h3 {
 
 p {
   margin: 0 0 0.95rem;
-  text-align: justify;
+  text-align: left;
   hyphens: auto;
 }
 
@@ -228,6 +229,21 @@ figcaption {
 .clip-list a:hover { text-decoration: underline; }
 .clip-list a[aria-current] { background: #243e47; color: white; }
 
+.table-scroll { overflow-x: auto; }
+.results table { min-width: 32rem; }
+.results tbody tr + tr { border-top: 1px solid #e4e7e7; }
+.stability-bar {
+  display: block;
+  width: 4rem;
+  height: .28rem;
+  margin: .18rem 0 .15rem auto;
+  background: linear-gradient(to right, #416773 var(--value), #e2e7e8 var(--value));
+}
+.paper { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
 @media (max-width: 860px) {
   .page-layout {
     grid-template-columns: 1fr;
@@ -240,6 +256,12 @@ figcaption {
     border-right: none;
     border-bottom: 1px solid #e6e6e6;
     padding: 0 0 1rem;
+  }
+
+  .toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem 1rem;
   }
 
   .abstract {

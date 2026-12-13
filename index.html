@@ -169,7 +169,8 @@
           shows execution speed, AFL++ stability, new edges found, and deduplicated crashes.
         </p>
 
-        <figure>
+        <figure class="results">
+          <div class="table-scroll" role="region" aria-label="Harness results" tabindex="0">
           <table>
             <thead>
               <tr>
@@ -184,40 +185,41 @@
               <tr>
                 <td>V1: Baseline</td>
                 <td class="num">46.3</td>
-                <td class="num">95.6%</td>
+                <td class="num">95.6%<span class="stability-bar" style="--value:95.6%"></span></td>
                 <td class="num">4,126.5</td>
                 <td class="num">7</td>
               </tr>
               <tr>
                 <td>V2: Persistent</td>
                 <td class="num">66.0</td>
-                <td class="num">21.9%</td>
+                <td class="num">21.9%<span class="stability-bar" style="--value:21.9%"></span></td>
                 <td class="num">5,772.5</td>
                 <td class="num">7</td>
               </tr>
               <tr>
                 <td>V3: Light Mutator</td>
                 <td class="num">61.7</td>
-                <td class="num">94.4%</td>
+                <td class="num">94.4%<span class="stability-bar" style="--value:94.4%"></span></td>
                 <td class="num">4,342.0</td>
                 <td class="num">4</td>
               </tr>
               <tr>
                 <td>V4: Heavy Mutator</td>
                 <td class="num">57.5</td>
-                <td class="num">95.7%</td>
+                <td class="num">95.7%<span class="stability-bar" style="--value:95.7%"></span></td>
                 <td class="num">3,883.0</td>
                 <td class="num">7</td>
               </tr>
               <tr>
                 <td>V5: Mutator w/ Oracles</td>
                 <td class="num">44.9</td>
-                <td class="num">95.7%</td>
+                <td class="num">95.7%<span class="stability-bar" style="--value:95.7%"></span></td>
                 <td class="num">3,644.0</td>
                 <td class="num">4</td>
               </tr>
             </tbody>
           </table>
+          </div>
           <figcaption>
             <strong>Table 1:</strong> Average results across 2 &times; 6-hour fuzzing trials per
             harness.
