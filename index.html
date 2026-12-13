@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evaluating ArduPilot's Security and Stability Through Fuzzing</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-layout">
+    <nav class="toc" aria-label="Table of contents">
+      <div class="toc-title">Contents</div>
+      <ul>
+        <li><a href="#abstract">Abstract</a></li>
+        <li><a href="#introduction">1 Introduction</a></li>
+        <li><a href="#model">2 System Model &amp; Prior Work</a></li>
+        <li><a href="#design">3 Harness &amp; Mutator Design</a></li>
+        <li><a href="#evaluation">4 Evaluation &amp; Results</a></li>
+        <li><a href="#limitations">5 Limitations</a></li>
+        <li><a href="#contributions">6 Author Contributions</a></li>
+        <li><a href="#artifacts">7 Code &amp; Artifacts</a></li>
+      </ul>
+    </nav>
+
+    <article class="paper">
+      <header class="paper-header">
+        <h1>Evaluating ArduPilot's Security and Stability Through Fuzzing</h1>
+        <p class="authors">Rahul Adhini Satheesh Babu, Ryan Hoo, Gabriel Sherman</p>
+        <p class="links">
+          <a href="https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment" target="_blank" rel="noopener noreferrer">
+            github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment
+          </a>
+        </p>
+      </header>
+
+      <section id="abstract" class="abstract">
+        <h2>Abstract</h2>
+        <p>
+          ArduPilot is an open-source autopilot that talks to ground control stations over the
+          MAVLink protocol. Because MAVLink messages control flight modes, missions, parameters,
+          and navigation, bugs in how ArduPilot handles them can crash the software or put a
+          vehicle into a bad state. We built five AFL++ fuzzing harnesses for ArduCopter
+          Software-In-The-Loop (SITL) with AddressSanitizer, comparing baseline mutation,
+          persistent mode, two custom mutators, and runtime safety checks. Across 2 &times; 6-hour
+          trials, persistent mode found the most new edges (5,772.5) but dropped stability to
+          21.9%. Our lighter custom mutator beat the baseline in new edges (4,342.0 vs. 4,126.5)
+          while keeping 94.4% stability, and our heavier mutator covered about 45% more branches in
+          <code>AP_Mission.cpp</code>. However, only the baseline harness triggered a significant
+          crash during the 6-hour trials. We also reproduced CVE-2026-38971, found reproducible
+          panics during crash triage, and saw that ArduCopter accepts <code>takeoff nan</code>
+          instead of rejecting it.
+        </p>
+      </section>
+
+      <section id="introduction">
+        <h2><span class="sec-num">1</span> Introduction</h2>
+        <p>
+          ArduPilot runs on multi-copters, helicopters, planes, rovers, boats, and submarines.
+          Ground control stations like QGroundControl send commands and receive telemetry over
+          MAVLink, a binary protocol with 8 to 263 byte frames.
+        </p>
+        <p>
+          Bugs in autopilot software can have physical consequences. Memory safety testing catches
+          crashes like buffer overflows, but it can miss logic bugs where the autopilot keeps
+          running in an unexpected state. In this project, we test how ArduPilot's MAVLink handlers
+          hold up under fuzzing, and how different harness and mutator setups affect speed,
+          stability, coverage, and bug finding.
+        </p>
+      </section>
+
+      <section id="model">
+        <h2><span class="sec-num">2</span> System Model and Prior Work</h2>
+        <p>
+          We assume an attacker can send arbitrary or malformed MAVLink messages to ArduPilot.
+          Instead of fuzzing the auto-generated MAVLink wire parser, our harness passes messages
+          directly into <code>GCS_MAVLINK::raw_packetReceived()</code> on channel 0 inside an
+          ArduCopter SITL build compiled with AFL++ and AddressSanitizer (ASan). We skip wire
+          framing and CRC checks so the fuzzer spends its time in command routing and vehicle
+          handlers.
+        </p>
+        <p>
+          Recent bugs show that this code path has real issues:
+        </p>
+        <ul>
+          <li>
+            <strong>CVE-2026-38971:</strong> An out-of-bounds read in ArduPilot (through
+            Plane-4.6.3) in <code>GCS_MAVLINK::handle_serial_control()</code>
+            (<code>libraries/GCS_MAVLink/GCS_serial_control.cpp</code>), with a CISA-ADP CVSS 3.1
+            score of 9.1 (<code>AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H</code>).
+          </li>
+          <li>
+            <strong>ArduPilot Issue #32524 (closed by #32587):</strong> Uninitialized bytes
+            propagated through the <code>SERIAL_CONTROL</code> forwarding path because
+            <code>packet.count</code> was used with <code>packet.data[70]</code> without checking
+            that all of those bytes were initialized.
+          </li>
+        </ul>
+      </section>
+
+      <section id="design">
+        <h2><span class="sec-num">3</span> Harness and Mutator Design</h2>
+        <p>
+          Each testcase packs up to 64 messages using a 6-byte header followed by a raw MAVLink
+          payload: 1 byte <code>sysid</code>, 1 byte <code>compid</code>, 3 bytes little-endian
+          <code>msgid</code>, and 1 byte payload length <code>len</code>. Before fuzzing starts,
+          ArduCopter runs a short warm-up so EKF and GPS state settle. We built five setups:
+        </p>
+        <ol>
+          <li>
+            <strong>V1 (Baseline):</strong> Reads fuzzer bytes into <code>mavlink_message_t</code>
+            structs, calls <code>link-&gt;raw_packetReceived()</code>, and steps
+            <code>vehicle.loop()</code>. We tested this first by reproducing CVE-2026-38971 on
+            commit <code>fe1471c</code>, where ASan caught a 255-byte stack-buffer-overflow read in
+            <code>GCS_MAVLINK::handle_serial_control()</code>.
+          </li>
+          <li>
+            <strong>V2 (Persistent Mode):</strong> Uses AFL++ persistent mode
+            (<code>_AFL_INIT()</code>, <code>_AFL_LOOP(100)</code>, and
+            <code>AFL_FUZZ_TESTCASE_BUF</code>) to run 100 inputs per process instead of restarting
+            every time.
+          </li>
+          <li>
+            <strong>V3 (Light Mutator):</strong> Adds a C custom mutator
+            (<code>afl_custom_fuzz</code>) that keeps the 6-byte framing intact and picks one of
+            six edits: flip a bit in the payload, append a known MAVLink message type
+            (<code>sysid=255</code>, <code>compid=190</code>), swap two messages, duplicate a
+            message, delete a message, or splice a message from another input.
+          </li>
+          <li>
+            <strong>V4 (Heavy Mutator):</strong> Builds on V3 by filling in valid fields for
+            specific messages, including <code>MISSION_ITEM_INT</code> (msgid 73, with nearby
+            SITL coordinates, altitude, sequence number, and mission type) and
+            <code>PARAM_SET</code> (msgid 23, with real parameter names and float values).
+          </li>
+          <li>
+            <strong>V5 (Mutator with Safety Oracles):</strong> Runs
+            <code>check_safety_invariants()</code> after each input and aborts if: (a) the vehicle
+            arms without an arm-capable MAVLink message, (b) the mission count goes past
+            <code>mission-&gt;num_commands_max()</code>, or (c) the flight mode ID is outside
+            ArduCopter's defined range (<code>0..28</code>).
+          </li>
+        </ol>
+      </section>
+
+      <section id="evaluation">
+        <h2><span class="sec-num">4</span> Evaluation and Results</h2>
+        <p>
+          We ran each harness for two 6-hour trials and averaged the numbers across runs. Table 1
+          shows execution speed, AFL++ stability, new edges found, and deduplicated crashes.
+        </p>
+
+        <figure>
+          <table>
+            <thead>
+              <tr>
+                <th>Harness</th>
+                <th class="num">Exec/s</th>
+                <th class="num">Stability</th>
+                <th class="num">New Edges</th>
+                <th class="num">Dedup Crashes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>V1: Baseline</td>
+                <td class="num">46.3</td>
+                <td class="num">95.6%</td>
+                <td class="num">4,126.5</td>
+                <td class="num">7</td>
+              </tr>
+              <tr>
+                <td>V2: Persistent</td>
+                <td class="num">66.0</td>
+                <td class="num">21.9%</td>
+                <td class="num">5,772.5</td>
+                <td class="num">7</td>
+              </tr>
+              <tr>
+                <td>V3: Light Mutator</td>
+                <td class="num">61.7</td>
+                <td class="num">94.4%</td>
+                <td class="num">4,342.0</td>
+                <td class="num">4</td>
+              </tr>
+              <tr>
+                <td>V4: Heavy Mutator</td>
+                <td class="num">57.5</td>
+                <td class="num">95.7%</td>
+                <td class="num">3,883.0</td>
+                <td class="num">7</td>
+              </tr>
+              <tr>
+                <td>V5: Mutator w/ Oracles</td>
+                <td class="num">44.9</td>
+                <td class="num">95.7%</td>
+                <td class="num">3,644.0</td>
+                <td class="num">4</td>
+              </tr>
+            </tbody>
+          </table>
+          <figcaption>
+            <strong>Table 1:</strong> Average results across 2 &times; 6-hour fuzzing trials per
+            harness.
+          </figcaption>
+        </figure>
+
+        <h3>4.1 Main Observations</h3>
+        <ul>
+          <li>
+            <strong>Persistent mode (V2) is faster but unstable:</strong> V2 had the highest speed
+            (66.0 exec/s) and the most new edges (5,772.5), but stability dropped to 21.9% because
+            vehicle state carried over between runs. When we replayed saved crashes from earlier
+            persistent runs on a fresh process, only 4 of 14 (28.6%) reproduced. Earlier
+            non-persistent mutator crashes reproduced 4 of 4 times (100%), including panics like
+            <code>PANIC: Location cannot be (0, 0, 0)</code> and
+            <code>PANIC: stream is nullptr</code>.
+          </li>
+          <li>
+            <strong>Light custom mutation (V3) beat the baseline on overall coverage:</strong> V3
+            found more new edges than V1 (4,342.0 vs. 4,126.5), ran faster (61.7 vs. 46.3 exec/s),
+            and kept stability high (94.4%).
+          </li>
+          <li>
+            <strong>Heavy mutation (V4) went deeper into mission code:</strong> Even though V4
+            found fewer total edges overall (3,883.0), it covered about 45% more branches in
+            <code>AP_Mission.cpp</code>.
+          </li>
+          <li>
+            <strong>Crash finding and safety checks (V1 vs. V5):</strong> In the 6-hour trials,
+            only the baseline harness (V1) triggered a significant crash. The three safety checks
+            in V5 did not trigger any new crashes.
+          </li>
+        </ul>
+
+        <h3>4.2 Takeoff NaN Bug</h3>
+        <p>
+          In ArduCopter SITL (guided mode, armed throttle), we checked how the autopilot handled
+          bad takeoff altitudes. A normal <code>takeoff 10</code> command was accepted and climbed
+          normally, and <code>takeoff -10</code> was rejected with <code>FAILED</code>. Sending
+          <code>takeoff nan</code>, however, returned <code>ACCEPTED</code> while the vehicle sat
+          at <code>0.0 m</code> altitude.
+        </p>
+      </section>
+
+      <section id="limitations">
+        <h2><span class="sec-num">5</span> Limitations</h2>
+        <ul>
+          <li>
+            <strong>Valid inputs can miss crashes:</strong> Keeping messages well-formed helps
+            reach deeper code, but it also makes the fuzzer less likely to generate broken inputs
+            that trigger crashes.
+          </li>
+          <li>
+            <strong>Leftover state in persistent mode:</strong> Reusing one process across 100
+            inputs in V2 sped things up, but leftover global state caused low stability (21.9%) and
+            crashes that did not reproduce on a fresh run.
+          </li>
+          <li>
+            <strong>Small set of safety checks:</strong> V5 only checked three basic rules
+            (unexpected arming, mission storage overflow, and invalid mode IDs), which did not
+            catch new bugs. Catching more logic bugs would take broader state checks.
+          </li>
+          <li>
+            <strong>Simulation scope:</strong> Everything ran on ArduCopter SITL with wire framing
+            and CRC checks bypassed and floating-point exceptions turned off
+            (<code>SIM_FLOAT_EXCEPT 0</code>). These results apply to that setup and do not
+            automatically prove exploitability on real flight-controller hardware.
+          </li>
+        </ul>
+      </section>
+
+      <section id="contributions">
+        <h2><span class="sec-num">6</span> Author Contributions</h2>
+        <p>
+          <strong>Gabriel Sherman</strong> built the fuzzing environment, hooked AFL++ into
+          ArduPilot's MAVLink layer, maintained the experiment repo, and worked with Rahul and Ryan
+          on the Phase 4 safety checks.
+        </p>
+        <p>
+          <strong>Rahul Adhini Satheesh Babu</strong> worked with Ryan on the custom MAVLink
+          mutators to improve input validity and send more realistic command sequences, and worked
+          with Ryan and Gabriel on the Phase 4 safety checks and result analysis.
+        </p>
+        <p>
+          <strong>Ryan Hoo</strong> worked with Rahul on the custom MAVLink mutators after the
+          initial fuzzing setup, and worked with Rahul and Gabriel on the Phase 4 safety checks,
+          evaluation, and slides/documentation.
+        </p>
+        <p class="disclosure">
+          <strong>AI Use Disclosure:</strong> AI was not used to design the experiments or how we
+          ran them. AI tools were used for early brainstorming, finding background sources, and
+          drafting base code and HTML/CSS for this site, which the team reviewed and edited.
+        </p>
+      </section>
+
+      <section id="artifacts">
+        <h2><span class="sec-num">7</span> Code and Supporting Materials</h2>
+        <p>
+          All harnesses (V1–V5), custom mutator code, CVE-2026-38971 reproducer, and experiment
+          scripts are at
+          <a href="https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment" target="_blank" rel="noopener noreferrer">
+            https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment
+          </a>.
+          Raw multi-hour AFL++ corpora and logs are left out of the submission zip because of file
+          size; instructions for building and running the harnesses are in the repo and
+          <code>README.md</code>.
+        </p>
+      </section>
+    </article>
+  </div>
+</body>
+</html>
