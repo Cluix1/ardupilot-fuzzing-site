@@ -193,6 +193,41 @@ figcaption {
   color: var(--muted);
 }
 
+.recordings {
+  border-block: 1px solid var(--rule);
+  padding-block: 1.15rem;
+  margin-bottom: 2.5rem;
+}
+
+.recordings h2, .recordings figure { margin: 0; }
+.recordings video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #151a1e;
+  margin-top: .85rem;
+}
+.recordings figcaption strong { color: var(--text); margin-right: .35rem; }
+.clip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .55rem;
+  list-style: none;
+  margin: .8rem 0 0;
+  padding: 0;
+}
+.clip-list li { margin: 0; }
+.clip-list a {
+  display: block;
+  border: 1px solid var(--rule);
+  color: var(--text);
+  padding: .35rem .65rem;
+  font: .82rem/1.5 "Segoe UI", sans-serif;
+  text-decoration: none;
+}
+.clip-list a:hover { text-decoration: underline; }
+.clip-list a[aria-current] { background: #243e47; color: white; }
+
 @media (max-width: 860px) {
   .page-layout {
     grid-template-columns: 1fr;

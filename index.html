@@ -11,6 +11,7 @@
     <nav class="toc" aria-label="Table of contents">
       <div class="toc-title">Contents</div>
       <ul>
+        <li><a href="#recordings">Takeoff recordings</a></li>
         <li><a href="#abstract">Abstract</a></li>
         <li><a href="#introduction">1 Introduction</a></li>
         <li><a href="#model">2 System Model &amp; Prior Work</a></li>
@@ -28,10 +29,29 @@
         <p class="authors">Rahul Adhini Satheesh Babu, Ryan Hoo, Gabriel Sherman</p>
         <p class="links">
           <a href="https://github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment" target="_blank" rel="noopener noreferrer">
-            github.com/gabe-sherman/ardupilot-fuzzing/tree/main/experiment
+            Experiment repository
           </a>
+          &nbsp;·&nbsp; <a href="ArduPilot_Fuzzing_Final_Report_v2.pdf">Read the report (PDF)</a>
         </p>
       </header>
+
+      <section id="recordings" class="recordings" aria-labelledby="recording-title">
+        <h2 id="recording-title">Takeoff recordings</h2>
+        <figure>
+          <video controls playsinline preload="metadata" src="nan_takeoff_3d_nan.mp4" aria-labelledby="clip-name" aria-describedby="clip-note"></video>
+          <figcaption aria-live="polite">
+            <strong id="clip-name">NaN altitude</strong>
+            <span id="clip-note">ArduCopter accepted the altitude, but the simulated vehicle stayed at 0.0 m.</span>
+          </figcaption>
+        </figure>
+        <ul class="clip-list" aria-label="Choose a recording">
+          <li><a href="nan_takeoff_3d_nan.mp4" aria-current="true" data-note="ArduCopter accepted the altitude, but the simulated vehicle stayed at 0.0 m.">NaN altitude</a></li>
+          <li><a href="nan_takeoff_3d_10.mp4" data-note="The vehicle climbed after ArduCopter accepted the 10 m target.">10 m target</a></li>
+          <li><a href="nan_takeoff_3d_-10.mp4" data-note="ArduCopter rejected the negative target and reported FAILED.">−10 m target</a></li>
+          <li><a href="nan_takeoff_3d.mp4" data-note="The longer 3D recording of the takeoff experiment.">3D overview</a></li>
+          <li><a href="nan_takeoff.mp4" data-note="The team's original takeoff recording.">Original recording</a></li>
+        </ul>
+      </section>
 
       <section id="abstract" class="abstract">
         <h2>Abstract</h2>
@@ -308,5 +328,21 @@
       </section>
     </article>
   </div>
+  <script>
+    const video = document.querySelector('.recordings video');
+    const clips = document.querySelectorAll('.clip-list a');
+    for (const clip of clips) {
+      clip.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        for (const item of clips) item.removeAttribute('aria-current');
+        clip.setAttribute('aria-current', 'true');
+        document.querySelector('#clip-name').textContent = clip.textContent;
+        document.querySelector('#clip-note').textContent = clip.dataset.note;
+        video.src = clip.href;
+        video.play().catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
