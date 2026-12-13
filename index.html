@@ -32,7 +32,7 @@
           <a href="https://github.com/Cluix1/ardupilot-fuzzing-site">
             Site repository
           </a>
-          &nbsp;·&nbsp; <a href="ArduPilot_Fuzzing_Final_Report_v2.pdf">Read the report (PDF)</a>
+          &nbsp;·&nbsp; <a href="FinalReport.pdf">Read the report (PDF)</a>
         </p>
       </header>
 
@@ -42,18 +42,18 @@
         <figure>
           <video controls playsinline preload="metadata" src="nan_takeoff_3d_nan.mp4" aria-labelledby="clip-name" aria-describedby="clip-note"></video>
           <figcaption aria-live="polite">
-            <strong id="clip-name">NaN altitude</strong>
-            <span id="clip-note">ArduCopter accepted the altitude, but the simulated vehicle stayed at 0.0 m.</span>
+            <strong id="clip-name">NaN run: No liftoff</strong>
+            <span id="clip-note">We gave the copter NaN (not a number) for its takeoff altitude. It accepted the request and stayed on the ground.</span>
           </figcaption>
         </figure>
         <div class="playlist">
         <h3>Choose a recording</h3>
         <ul class="clip-list" aria-label="Choose a recording">
-          <li><a href="nan_takeoff_3d_nan.mp4" aria-current="true" data-note="ArduCopter accepted the altitude, but the simulated vehicle stayed at 0.0 m."><span class="clip-label">NaN altitude</span><small>0:20</small></a></li>
-          <li><a href="nan_takeoff_3d_10.mp4" data-note="The vehicle climbed after ArduCopter accepted the 10 m target."><span class="clip-label">10 m target</span><small>0:20</small></a></li>
-          <li><a href="nan_takeoff_3d_-10.mp4" data-note="ArduCopter rejected the negative target and reported FAILED."><span class="clip-label">−10 m target</span><small>0:20</small></a></li>
-          <li><a href="nan_takeoff_3d.mp4" data-note="The longer 3D recording of the takeoff experiment."><span class="clip-label">3D overview</span><small>1:00</small></a></li>
-          <li><a href="nan_takeoff.mp4" data-note="The team's original takeoff recording."><span class="clip-label">Original recording</span><small>0:33</small></a></li>
+          <li><a href="nan_takeoff_3d_nan.mp4" aria-current="true" data-note="We gave the copter NaN (not a number) for its takeoff altitude. It accepted the request and stayed on the ground."><span class="clip-label">NaN run: No liftoff</span><small>0:20</small></a></li>
+          <li><a href="nan_takeoff_3d_10.mp4" data-note="We asked the copter to climb to 10 m. It accepted the request and took off."><span class="clip-label">Normal run: Takeoff to 10 m</span><small>0:20</small></a></li>
+          <li><a href="nan_takeoff_3d_-10.mp4" data-note="We tried a target of -10 m. The copter rejected the request and stayed put."><span class="clip-label">Negative altitude: Takeoff rejected</span><small>0:20</small></a></li>
+          <li><a href="nan_takeoff_3d.mp4" data-note="Watch the takeoff test from start to finish in the 3D view."><span class="clip-label">Full takeoff test in 3D</span><small>1:00</small></a></li>
+          <li><a href="nan_takeoff.mp4" data-note="This is the footage we recorded during the original takeoff test."><span class="clip-label">Original takeoff test</span><small>0:33</small></a></li>
         </ul>
         </div>
         </div>
